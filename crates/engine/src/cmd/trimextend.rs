@@ -343,6 +343,7 @@ impl Interactive for TrimM {
         if self.extend { "EXTEND" } else { "TRIM" }
     }
     fn begin(&mut self, s: &mut Session) -> Result<Step> {
+        let preselected = if s.settings.pickfirst { s.selection() } else { Vec::new() };
         s.set_selection(Vec::new());
         let quick = quick_mode(s);
         let proj = match proj_mode(s) {
@@ -355,7 +356,9 @@ impl Interactive for TrimM {
             if edge_mode(s) { "Extend" } else { "None" },
             if quick { "Quick" } else { "Standard" }
         ));
-        if !quick {
+        if !preselected.is_empty() {
+            self.edges = Some(preselected);
+        } else if !quick {
             self.select_edges(s);
         }
         Ok(Step::Continue)
