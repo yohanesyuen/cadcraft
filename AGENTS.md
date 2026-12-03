@@ -83,3 +83,7 @@ Paths and conventions:
 - Progress log: `ROADMAP.md`. `plan/` is an optional gitignored notebook.
 - Run with a control channel: `cargo run --release -p cadcraft -- --sample --control PORT`. Methods are in `crates/ui-egui/src/control.rs`, the protocol in `docs/control-protocol.md`. Headless: `cadcraft-cli run --sample --script 'LINE 0,0 10,10\n' --export out.png`, `cadcraft-cli info file.dxf`, `cadcraft-cli mcp`.
 - Docs: `ROADMAP.md`, `docs/gaps.md` (ranked work), `docs/target-app-parity.md`, `docs/roadmap.md`, `docs/contributors.md`.
+
+## DWG ↔ DXF conversion
+
+- Use `acadrust-python` (`~/projects/acadrust-python`; `import acadrust`) for native DWG ↔ DXF conversion after installing a verified wheel. Use `odatool` when acadrust lacks required version or entity support, or for an independent cross-check. Compare entity counts and key properties before accepting converted drawings.
