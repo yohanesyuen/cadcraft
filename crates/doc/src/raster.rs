@@ -4,6 +4,13 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use crate::Handle;
+
+/// Session-only raster key for a decoded OLE2FRAME preview.
+pub fn ole_raster_key(handle: Handle) -> String {
+    format!("ole2frame:{:X}", handle.0)
+}
+
 /// The pixels of a raster image: 8-bit RGBA, not premultiplied, rows from the top.
 #[derive(Clone, PartialEq)]
 pub struct Raster {

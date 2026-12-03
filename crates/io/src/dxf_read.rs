@@ -341,6 +341,7 @@ fn read_budgeted(bytes: &[u8], mut table_cells_left: usize, curve_points: usize,
     // objects by itself. Kept, the set would be copied with every undo step of the drawing.
     d.reserved_handles.clear();
     remember_text_fits(&mut d);
+    crate::ole_preview::load(&mut d);
     Ok(d)
 }
 

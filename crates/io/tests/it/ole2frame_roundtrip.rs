@@ -4,6 +4,7 @@
 //! embedded object's bytes, so a drawing saved as DWG and reopened still has them.
 
 use cadcraft_doc::EntityKind;
+use std::io::{Cursor, Write};
 
 /// Stand-in OLE data as a DWG carries it: a two-byte marker, the frame's four corners (upper
 /// left, upper right, lower right, lower left; x, y, z doubles), then the object's bytes, here
@@ -111,4 +112,33 @@ fn dwg_keeps_ole_objects() {
         assert_eq!(got.len(), 1, "{version:?}: {got:?}");
         assert_kept(&got[0]);
     }
+}
+
+#[test]
+fn embedded_bmp_is_drawn_inside_ole_frame() {
+    let mut bmp = Cursor::new(Vec::new());
+    let image = image::RgbaImage::from_pixel(2, 2, image::Rgba([220, 30, 10, 255]));
+    image::DynamicImage::ImageRgba8(image).write_to(&mut bmp, image::ImageFormat::Bmp).unwrap();
+    let mut cfb = cfb::CompoundFile::create(Cursor::new(Vec::new())).unwrap();
+    cfb.create_stream("/CONTENTS").unwrap().write_all(bmp.get_ref()).unwrap();
+    let mut payload = vec![0u8; 128];
+    payload.extend_from_slice(&cfb.into_inner().into_inner());
+    let chunks: String = payload.chunks(127).map(|chunk| format!("310\n{}\n", hex(chunk))).collect();
+    let dxf = format!(
+        "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1032\n0\nENDSEC\n\
+         0\nSECTION\n2\nENTITIES\n0\nOLE2FRAME\n5\n2A\n100\nAcDbEntity\n8\n0\n\
+         100\nAcDbOle2Frame\n70\n2\n10\n10\n20\n40\n11\n70\n21\n5\n90\n{}\n{chunks}1\nOLE\n\
+         0\nENDSEC\n0\nEOF\n",
+        payload.len()
+    );
+    let drawing = cadcraft_io::read_dxf(dxf.as_bytes()).unwrap();
+    let raster = drawing.rasters.get(&cadcraft_doc::ole_raster_key(cadcraft_doc::Handle(0x2A))).unwrap();
+    assert_eq!(raster.pixel(0, 0), Some([220, 30, 10, 255]));
+    let list = cadcraft_render::build(&drawing, &cadcraft_doc::Space::Model, &cadcraft_render::Options::default());
+    assert_eq!(list.images.len(), 1, "the embedded picture reaches the display list");
+    assert!(list.prims.iter().any(|prim| matches!(prim.kind, cadcraft_render::Kind::Image { .. })));
+    let view = cadcraft_render::raster::View { center: cadcraft_geom::Vec2::new(40.0, 22.5), scale: 2.0, width: 120, height: 70 };
+    let bitmap = cadcraft_render::raster::render(&list, &view, &cadcraft_render::raster::RasterOptions::default()).unwrap();
+    let center = bitmap.pixel(60, 35).unwrap();
+    assert!(center.red() > 180 && center.green() < 80 && center.blue() < 80);
 }

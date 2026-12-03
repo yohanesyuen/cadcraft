@@ -19,6 +19,7 @@ mod dxf_read;
 mod dxf_table;
 mod dxf_write;
 mod dxf_xref;
+mod ole_preview;
 pub mod pdf;
 pub mod pdf_read;
 pub mod plotter;

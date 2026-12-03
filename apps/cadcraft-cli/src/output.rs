@@ -171,11 +171,12 @@ pub(crate) fn undrawn_message(d: &cadcraft_engine::doc::Drawing, path: &str) -> 
     let mut types: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
     let mut ole = 0usize;
     for e in d.model.iter() {
-        // An OLE2FRAME's frame outline is drawn, so it isn't an undrawn entity; its content is
-        // not, which gets a note of its own.
+        // An OLE2FRAME's frame is drawn; its content gets a note only when no preview loaded.
         if let cadcraft_engine::doc::EntityKind::Unknown(u) = &e.kind {
             if u.is_ole_frame() && cadcraft_engine::doc::ole_frame(&u.tags).is_some() {
-                ole = ole.saturating_add(1);
+                if d.rasters.get(&cadcraft_engine::doc::ole_raster_key(e.handle)).is_none() {
+                    ole = ole.saturating_add(1);
+                }
                 continue;
             }
             // One with proxy graphics draws them (#2697, #3438).

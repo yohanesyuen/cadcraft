@@ -323,12 +323,24 @@ fn draw_mleader(b: &mut Builder, ctx: &Ctx, e: &Entity, m: &cadcraft_doc::MLeade
 }
 
 /// A record kept as read that draws something: a proxy its proxy graphics, and an OLE object its
-/// frame, from its two corner points (its content is not drawn). `own`: the proxy's transparency
+/// decoded embedded preview, when available, inside its frame. `own`: the proxy's transparency
 /// without its locked-layer fade, for its graphics.
 fn draw_unknown(b: &mut Builder, ctx: &Ctx, e: &Entity, u: &cadcraft_doc::Unknown, rgb: Ink, lw: f32, own: u8) {
     if !u.graphics.is_empty() {
         proxy(b, ctx, e, u, own);
     } else if let Some(q) = cadcraft_doc::ole_frame(&u.tags) {
+        if let Some(raster) = ctx.d.rasters.get(&cadcraft_doc::ole_raster_key(e.handle)) {
+            let width = f64::from(raster.width());
+            let height = f64::from(raster.height());
+            let image = cadcraft_doc::Image {
+                insert: cadcraft_geom::Vec3::new(q[3].x, q[3].y, 0.0),
+                u: cadcraft_geom::Vec3::new((q[2].x - q[3].x) / width, (q[2].y - q[3].y) / width, 0.0),
+                v: cadcraft_geom::Vec3::new((q[0].x - q[3].x) / height, (q[0].y - q[3].y) / height, 0.0),
+                size: Vec2::new(width, height),
+                ..Default::default()
+            };
+            b.image(ctx, rgb, &image, raster);
+        }
         b.polyline(ctx, rgb, lw, &q);
     }
 }
